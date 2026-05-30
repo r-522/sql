@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>データベース演習帳 ― SQL問題集</title>
+<style>
+  :root{
+    --paper:#f5f2ea;
+    --card:#fbf9f3;
+    --ink:#23211b;
+    --ink-soft:#5b574c;
+    --line:#d7d0bf;
+    --line-strong:#b9b09a;
+    --accent:#2f6f5e;
+    --accent-dark:#23564a;
+    --code-bg:#efeadd;
+    --correct:#2c6e3c;
+    --correct-bg:#e6efe1;
+    --wrong:#a63a2c;
+    --wrong-bg:#f1e3df;
+    --th-bg:#e9e2d1;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:"Yu Gothic","Hiragino Kaku Gothic ProN","Meiryo",system-ui,sans-serif;
+    font-size:16px;
+    line-height:1.7;
+    padding:28px 16px 64px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:780px;margin:0 auto;}
+
+  /* ヘッダ：教科書風の二重罫 */
+  header.masthead{
+    border-bottom:3px double var(--line-strong);
+    padding-bottom:14px;margin-bottom:22px;
+    display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;
+  }
+  header.masthead h1{
+    font-family:"Yu Mincho","Hiragino Mincho ProN","MS PMincho",serif;
+    font-size:24px;font-weight:700;letter-spacing:.04em;margin:0;
+  }
+  header.masthead .sub{color:var(--ink-soft);font-size:13px;}
+  .tag{
+    display:inline-block;border:1px solid var(--line-strong);
+    padding:1px 8px;font-size:12px;color:var(--ink-soft);
+    border-radius:2px;background:#fff;
+  }
+
+  /* 進捗バー */
+  .stats{
+    display:flex;flex-wrap:wrap;gap:0;border:1px solid var(--line);
+    background:var(--card);border-radius:4px;margin-bottom:20px;overflow:hidden;
+  }
+  .stat{flex:1 1 0;min-width:90px;padding:10px 12px;text-align:center;border-right:1px solid var(--line);}
+  .stat:last-child{border-right:none;}
+  .stat .label{font-size:11px;color:var(--ink-soft);letter-spacing:.06em;}
+  .stat .val{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;}
+  .stat .val small{font-size:12px;font-weight:400;color:var(--ink-soft);}
+
+  /* 出題カード */
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:4px;
+    box-shadow:0 1px 0 var(--line);
+    padding:22px 24px;margin-bottom:18px;
+  }
+  .qhead{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+  .qno{
+    font-family:"Yu Mincho","Hiragino Mincho ProN",serif;
+    font-size:18px;font-weight:700;color:var(--accent-dark);
+  }
+  .qmeta{font-size:12px;color:var(--ink-soft);}
+  .qmeta .lv{border:1px solid var(--line-strong);padding:0 6px;border-radius:2px;margin-right:6px;}
+  .qbody{font-size:16px;margin:6px 0 16px;}
+  .qbody .typehint{font-size:12px;color:var(--ink-soft);margin-bottom:6px;}
+
+  pre.sql{
+    background:var(--code-bg);border-left:3px solid var(--accent);
+    padding:10px 14px;margin:12px 0;border-radius:0 3px 3px 0;
+    font-family:"Consolas","Courier New",monospace;font-size:14px;
+    overflow-x:auto;white-space:pre;line-height:1.6;
+  }
+
+  /* 4択 */
+  .choices{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;}
+  .choice{
+    text-align:left;width:100%;background:#fff;border:1px solid var(--line-strong);
+    border-radius:3px;padding:11px 14px;font:inherit;color:var(--ink);cursor:pointer;
+    display:flex;gap:10px;align-items:flex-start;transition:background-color .15s,border-color .15s;
+  }
+  .choice:hover:not(:disabled){background:#f3efe2;}
+  .choice .mk{font-weight:700;color:var(--accent-dark);min-width:1.4em;}
+  .choice:disabled{cursor:default;}
+  .choice.is-correct{border-color:var(--correct);background:var(--correct-bg);}
+  .choice.is-wrong{border-color:var(--wrong);background:var(--wrong-bg);}
+  .choice table{margin:0;}
+
+  /* 記述入力 */
+  textarea.answer{
+    width:100%;min-height:80px;font-family:"Consolas","Courier New",monospace;font-size:14px;
+    padding:10px 12px;border:1px solid var(--line-strong);border-radius:3px;background:#fff;
+    resize:vertical;line-height:1.6;color:var(--ink);
+  }
+  textarea.answer:focus{outline:2px solid var(--accent);outline-offset:1px;}
+
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;}
+  button.btn{
+    font:inherit;font-size:15px;padding:9px 20px;border-radius:3px;cursor:pointer;
+    border:1px solid var(--accent-dark);background:var(--accent);color:#fff;
+    transition:background-color .15s;
+  }
+  button.btn:hover{background:var(--accent-dark);}
+  button.btn.ghost{background:#fff;color:var(--accent-dark);}
+  button.btn.ghost:hover{background:#eef2ee;}
+  button.btn.small{font-size:13px;padding:5px 12px;}
+  button.btn:disabled{opacity:.5;cursor:default;}
+
+  /* 解説 */
+  .result{margin-top:18px;border-top:1px solid var(--line);padding-top:16px;}
+  .verdict{font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-size:20px;font-weight:700;margin-bottom:8px;}
+  .verdict.ok{color:var(--correct);}
+  .verdict.ng{color:var(--wrong);}
+  .model{margin:10px 0;}
+  .model .lbl{font-size:12px;color:var(--ink-soft);letter-spacing:.06em;margin-bottom:2px;}
+  .explain{background:#fff;border:1px solid var(--line);border-radius:3px;padding:12px 14px;font-size:15px;}
+  .selfgrade{font-size:13px;color:var(--ink-soft);margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+
+  /* 参照テーブル */
+  details.ref{border:1px solid var(--line);border-radius:4px;background:var(--card);margin-bottom:18px;}
+  details.ref>summary{
+    cursor:pointer;padding:11px 16px;font-weight:700;font-size:14px;list-style:none;
+    display:flex;justify-content:space-between;align-items:center;
+  }
+  details.ref>summary::-webkit-details-marker{display:none;}
+  details.ref>summary::after{content:"▽ 開く";font-weight:400;color:var(--ink-soft);font-size:12px;}
+  details.ref[open]>summary::after{content:"△ 閉じる";}
+  .ref-inner{padding:4px 16px 18px;}
+  .ref-inner h3{font-size:14px;margin:16px 0 6px;font-family:"Yu Mincho",serif;}
+  .ref-inner h3:first-child{margin-top:6px;}
+
+  table.db{border-collapse:collapse;width:100%;font-size:13px;margin:4px 0;background:#fff;}
+  table.db th,table.db td{border:1px solid var(--line-strong);padding:5px 9px;text-align:left;white-space:nowrap;}
+  table.db th{background:var(--th-bg);font-weight:700;}
+  table.db td{font-variant-numeric:tabular-nums;}
+  .tablescroll{overflow-x:auto;}
+
+  footer.note{font-size:12px;color:var(--ink-soft);text-align:center;margin-top:24px;line-height:1.6;}
+
+  @media (max-width:560px){
+    body{font-size:15px;}
+    .card{padding:18px 16px;}
+    header.masthead h1{font-size:20px;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <div>
+      <h1>データベース演習帳</h1>
+      <div class="sub">DBMS と SQL ― エンドレス問題集</div>
+    </div>
+    <span class="tag">講師：Claude</span>
+  </header>
+
+  <div class="stats" aria-label="学習の進捗">
+    <div class="stat"><div class="label">出題数</div><div class="val" id="stTotal">0</div></div>
+    <div class="stat"><div class="label">正解数</div><div class="val" id="stCorrect">0</div></div>
+    <div class="stat"><div class="label">正答率</div><div class="val" id="stRate">―</div></div>
+    <div class="stat"><div class="label">連続正解</div><div class="val" id="stStreak">0</div></div>
+    <div class="stat"><div class="label">難易度</div><div class="val" id="stLevel" style="font-size:15px;">基本</div></div>
+  </div>
+
+  <!-- 参照テーブル -->
+  <details class="ref">
+    <summary>参照テーブル定義（クリックで表示）</summary>
+    <div class="ref-inner" id="refTables"></div>
+  </details>
+
+  <!-- 出題エリア -->
+  <main id="qarea" aria-live="polite"></main>
+
+  <footer class="note">
+    出典：DBMS（データ操作・トランザクション管理・排他制御）／データ操作6分類／SELECT・WHERE・GROUP BY・HAVING・ORDER BY・AS／結合・ビュー・インデックス・ストアドプロシージャ。<br>
+    記述問題は表記ゆれを吸収して自動採点しますが、判定が不本意なときは「正解／不正解」を手動で切り替えできます。
+  </footer>
+</div>
+
+<script>
+/* ===== サンプルデータ（RULES.md のテーブル定義に準拠） ===== */
+const DB = {
+  学生: {
+    cols:["学生番号","学生名","電話番号","教員番号"],
+    rows:[
+      ["S001","佐藤 健","03-1111-0001","T01"],
+      ["S002","鈴木 結衣","03-1111-0002","T02"],
+      ["S003","高橋 大和","03-1111-0003","T01"],
+      ["S004","田中 さくら","03-1111-0004","T03"],
+      ["S005","伊藤 蓮","03-1111-0005","T02"],
+    ]
+  },
+  教員: {
+    cols:["教員番号","教員名"],
+    rows:[["T01","山田"],["T02","中村"],["T03","小林"]]
+  },
+  受注: {
+    cols:["商品名","数量"],
+    rows:[["りんご",30],["みかん",50],["りんご",20],["ぶどう",10],["みかん",40]]
+  },
+  商品: {
+    cols:["商品コード","品名","型式","売値","仕入値"],
+    rows:[
+      ["P01","ノート","A5",200,120],
+      ["P02","ペン","細字",150,80],
+      ["P03","消しゴム","標準",100,50],
+      ["P04","定規","30cm",250,130],
+      ["P05","ノート","B5",220,140],
+    ]
+  }
+};
+
+function renderDbTable(name){
+  const t=DB[name];
+  let h=`<div class="tablescroll"><table class="db"><thead><tr>`;
+  h+=t.cols.map(c=>`<th>${c}</th>`).join("");
+  h+=`</tr></thead><tbody>`;
+  h+=t.rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("");
+  h+=`</tbody></table></div>`;
+  return h;
+}
+(function(){
+  const order=["学生","教員","受注","商品"];
+  document.getElementById("refTables").innerHTML =
+    order.map(n=>`<h3>${n}テーブル</h3>${renderDbTable(n)}`).join("");
+})();
+
+/* 小さな結果表を作るヘルパ（演算結果予想の選択肢用） */
+function miniTable(cols, rows){
+  return `<table class="db"><thead><tr>${cols.map(c=>`<th>${c}</th>`).join("")}</tr></thead>`+
+    `<tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+}
+
+/* ===== 問題バンク =====
+   type: "choice"（4択／演算結果予想） | "text"（SQL記述・穴埋め）
+   level: 1=基本, 2=集計, 3=応用
+*/
+const BANK = [
+/* ---------- レベル1：基本（DBMS・選択/射影/結合・基本SELECT） ---------- */
+{ level:1, kind:"概念", type:"choice",
+  q:"DBMS（データベース管理システム）の3大機能に<strong>含まれない</strong>ものはどれか。",
+  choices:["データ操作機能","トランザクション管理機能","排他制御機能","ソースコードのコンパイル機能"],
+  answer:3,
+  explain:"DBMSの3大機能は「データ操作」「トランザクション管理」「排他制御」です。DBMSはアプリケーションとデータベースの仲介役であり、プログラムのコンパイルは担いません。" },
+
+{ level:1, kind:"概念", type:"choice",
+  q:"テーブルから条件に合う<strong>レコード（行）</strong>を抜き出すデータ操作はどれか。",
+  choices:["選択","射影","結合","挿入"],
+  answer:0,
+  explain:"行（レコード）を条件で抜き出すのが「選択」。列を抜き出すのが「射影」です。SQLでは選択はWHERE句で表現します。" },
+
+{ level:1, kind:"概念", type:"choice",
+  q:"テーブルから特定の<strong>列（項目）</strong>だけを取り出すデータ操作はどれか。",
+  choices:["選択","射影","結合","更新"],
+  answer:1,
+  explain:"列を取り出すのが「射影」。SELECT句に列名を並べることが射影に相当します。行を絞る「選択」と対になる概念です。" },
+
+{ level:1, kind:"概念", type:"choice",
+  q:"データ操作の6分類は「選択・射影・結合」と、あと3つは何か。",
+  choices:["挿入・更新・削除","集計・並替・分割","作成・複製・破棄","結合・分割・整列"],
+  answer:0,
+  explain:"6分類は 選択・射影・結合・挿入・更新・削除。前半3つが取り出し系、後半3つがデータを書き換える操作です。" },
+
+{ level:1, kind:"SQL記述", type:"text",
+  q:"<strong>学生テーブル</strong>から全ての列・全レコードを取り出すSQLを書きなさい。",
+  accepts:["select * from 学生"],
+  model:"SELECT * FROM 学生;",
+  explain:"全列はアスタリスク「*」で指定します。条件（WHERE）を付けなければ全レコードが対象です。" },
+
+{ level:1, kind:"SQL記述", type:"text",
+  q:"学生テーブルから<strong>学生名の列だけ</strong>を取り出すSQL（射影）を書きなさい。",
+  accepts:["select 学生名 from 学生"],
+  model:"SELECT 学生名 FROM 学生;",
+  explain:"SELECTの後ろに取り出したい列名を書くのが射影です。複数列ならカンマで区切ります（例：SELECT 学生名, 電話番号 FROM 学生）。" },
+
+{ level:1, kind:"SQL記述", type:"text",
+  q:"学生テーブルから、<strong>教員番号が 'T01' の学生</strong>を全列抽出するSQL（選択）を書きなさい。",
+  accepts:["select * from 学生 where 教員番号 = 'T01'","select * from 学生 where 教員番号='T01'"],
+  model:"SELECT * FROM 学生 WHERE 教員番号 = 'T01';",
+  explain:"行を条件で絞るのはWHERE句です。文字列は引用符（'）で囲みます。結果は佐藤・高橋の2件になります。" },
+
+{ level:1, kind:"概念", type:"choice",
+  q:"WHERE句の比較演算子で「○○<strong>以上</strong>」を表すものはどれか。",
+  choices:[">=","=<","<>","><"],
+  answer:0,
+  explain:"「以上」は >= 、「以下」は <= 、「等しくない」は <> （または !=）で表します。" },
+
+{ level:1, kind:"穴埋め", type:"text",
+  q:"次のSQLの空欄に入るキーワードを答えなさい。<br>「テーブルからデータを取り出す基本文：<strong>______</strong> 列名 FROM テーブル名」",
+  accepts:["select"],
+  model:"SELECT",
+  explain:"データの取り出しはSELECT文が基本です。SELECT（射影する列）＋ FROM（対象テーブル）＋ WHERE（行の条件）で構成されます。" },
+
+{ level:1, kind:"概念", type:"choice",
+  q:"2つのテーブルを共通の列（キー）でつなぎ合わせるデータ操作はどれか。",
+  choices:["選択","射影","結合","挿入"],
+  answer:2,
+  explain:"複数テーブルを関連付けて1つの表のように扱うのが「結合」。例：学生テーブルと教員テーブルを教員番号でつなぎます。" },
+
+/* ---------- レベル2：集計（GROUP BY / 集計関数 / HAVING / ORDER BY / AS） ---------- */
+{ level:2, kind:"概念", type:"choice",
+  q:"数値列の<strong>合計</strong>を求める集計関数はどれか。",
+  choices:["SUM","AVG","COUNT","MAX"],
+  answer:0,
+  explain:"合計=SUM、平均=AVG、件数=COUNT、最大=MAX、最小=MIN。これら5つが基本の集計関数です。" },
+
+{ level:2, kind:"概念", type:"choice",
+  q:"レコードの<strong>件数</strong>を数える集計関数はどれか。",
+  choices:["SUM","COUNT","AVG","MAX"],
+  answer:1,
+  explain:"件数はCOUNT。COUNT(*)で全行数、COUNT(列名)でその列がNULLでない行数を数えます。" },
+
+{ level:2, kind:"SQL記述", type:"text",
+  q:"<strong>受注テーブル</strong>で、商品名ごとに数量の合計を求めるSQLを書きなさい。",
+  accepts:["select 商品名, sum(数量) from 受注 group by 商品名"],
+  model:"SELECT 商品名, SUM(数量) FROM 受注 GROUP BY 商品名;",
+  explain:"「○○ごと」の集計はGROUP BYでグループ化し、集計関数を併用します。グループ化の基準列はSELECTにも書けます。" },
+
+{ level:2, kind:"演算結果予想", type:"choice",
+  q:"次のSQLを受注テーブルに対して実行した結果はどれか。",
+  sql:"SELECT 商品名, SUM(数量) AS 合計\nFROM 受注\nGROUP BY 商品名;",
+  choices:[
+    miniTable(["商品名","合計"],[["りんご",50],["みかん",90],["ぶどう",10]]),
+    miniTable(["商品名","合計"],[["りんご",30],["みかん",50],["ぶどう",10]]),
+    miniTable(["商品名","合計"],[["りんご",20],["みかん",40],["ぶどう",10]]),
+    miniTable(["商品名","合計"],[["合計",150]]),
+  ],
+  answer:0,
+  explain:"商品名でグループ化して数量を合計します。りんご=30+20=50、みかん=50+40=90、ぶどう=10。AS 合計で列に別名が付きます。" },
+
+{ level:2, kind:"概念", type:"choice",
+  q:"GROUP BYでグループ化した<strong>後の</strong>結果に条件を付ける句はどれか。",
+  choices:["WHERE","HAVING","ORDER BY","FROM"],
+  answer:1,
+  explain:"グループ化前の行の条件はWHERE、グループ化後（集計結果）の条件はHAVINGで指定します。例：HAVING SUM(数量) > 30。" },
+
+{ level:2, kind:"SQL記述", type:"text",
+  q:"<strong>商品テーブル</strong>を、売値の<strong>高い順</strong>に並べて全列表示するSQLを書きなさい。",
+  accepts:["select * from 商品 order by 売値 desc"],
+  model:"SELECT * FROM 商品 ORDER BY 売値 DESC;",
+  explain:"並べ替えはORDER BY。降順（高い順）はDESC、昇順（低い順）はASCです。ASCは省略するとデフォルトで適用されます。" },
+
+{ level:2, kind:"穴埋め", type:"text",
+  q:"ORDER BY で<strong>降順</strong>に並べたいとき、列名の後ろに付けるキーワードは何か。",
+  accepts:["desc","descending"],
+  model:"DESC",
+  explain:"降順=DESC（descending）、昇順=ASC（ascending）。何も付けなければ昇順になります。" },
+
+{ level:2, kind:"SQL記述", type:"text",
+  q:"商品テーブルの売値の<strong>平均</strong>を求め、その列に<strong>「平均売値」という別名</strong>を付けて表示するSQLを書きなさい。",
+  accepts:["select avg(売値) as 平均売値 from 商品"],
+  model:"SELECT AVG(売値) AS 平均売値 FROM 商品;",
+  explain:"集計関数AVGで平均を求め、AS で列に別名（エイリアス）を付けます。別名は結果の見出しを分かりやすくします。" },
+
+{ level:2, kind:"SQL記述", type:"text",
+  q:"受注テーブルで、数量の<strong>合計が30より大きい</strong>商品名を取り出すSQLを書きなさい。",
+  accepts:["select 商品名 from 受注 group by 商品名 having sum(数量) > 30","select 商品名 from 受注 group by 商品名 having sum(数量)>30"],
+  model:"SELECT 商品名 FROM 受注 GROUP BY 商品名 HAVING SUM(数量) > 30;",
+  explain:"集計結果に対する条件なのでHAVINGを使います。結果はりんご(50)・みかん(90)。ぶどう(10)は除外されます。" },
+
+/* ---------- レベル3：応用（結合・ビュー・インデックス・ストアドプロシージャ） ---------- */
+{ level:3, kind:"SQL記述", type:"text",
+  q:"学生テーブルと教員テーブルを<strong>教員番号で結合</strong>し、<strong>学生名と教員名</strong>を取り出すSQLを書きなさい（WHERE句による結合）。",
+  accepts:[
+    "select 学生.学生名, 教員.教員名 from 学生, 教員 where 学生.教員番号 = 教員.教員番号",
+    "select 学生名, 教員名 from 学生, 教員 where 学生.教員番号 = 教員.教員番号"
+  ],
+  model:"SELECT 学生.学生名, 教員.教員名\nFROM 学生, 教員\nWHERE 学生.教員番号 = 教員.教員番号;",
+  explain:"FROMに2つの表を並べ、WHEREで共通列（教員番号）が等しい行どうしを結びつけます。列名は「表名.列名」で修飾すると曖昧さを防げます。" },
+
+{ level:3, kind:"概念", type:"choice",
+  q:"「ビュー（view）」の説明として正しいものはどれか。",
+  choices:[
+    "SELECT文に名前を付けて定義する仮想的な表",
+    "実データを物理的に二重保存したバックアップ表",
+    "検索を速くするための索引データ",
+    "複数のSQLをDB側に保存した手続き"
+  ],
+  answer:0,
+  explain:"ビューはSELECT文に基づく仮想的な表で、実データを持ちません。複雑な問い合わせを単純化でき、利用者に見せる列を限定してセキュリティを高める利点があります。" },
+
+{ level:3, kind:"穴埋め", type:"text",
+  q:"ビューを作成するSQLは「CREATE ______ ビュー名 AS SELECT ...」である。空欄を答えなさい。",
+  accepts:["view"],
+  model:"VIEW",
+  explain:"ビューはCREATE VIEW で定義します。以後はそのビュー名を、あたかも実在する表のようにSELECTできます。" },
+
+{ level:3, kind:"概念", type:"choice",
+  q:"インデックス（索引）の特徴として正しいものはどれか。",
+  choices:[
+    "検索は高速になるが、挿入・更新・削除の負荷は増える",
+    "検索も更新も常に速くなり、欠点はない",
+    "データを暗号化して安全性を高める仕組み",
+    "テーブルを物理的に分割して保存する仕組み"
+  ],
+  answer:0,
+  explain:"インデックスは検索を高速化しますが、データ更新のたびに索引も保守するため更新負荷が増えます。この高速化と更新負荷はトレードオフの関係です。" },
+
+{ level:3, kind:"概念", type:"choice",
+  q:"ストアドプロシージャを使う主な利点はどれか。",
+  choices:[
+    "複数のSQL命令をまとめてDB側に保存し、呼び出すことでネットワーク負荷を軽減できる",
+    "画面のデザインを自動で装飾できる",
+    "データを自動的に圧縮して保存できる",
+    "インデックスを自動で作成してくれる"
+  ],
+  answer:0,
+  explain:"ストアドプロシージャは一連のSQLをDBMS側にパッケージ化して保存したものです。1回の呼び出しで実行でき、命令を都度送る必要がないためネットワーク負荷を軽減できます。" },
+
+{ level:3, kind:"概念", type:"choice",
+  q:"同じ名前の列どうしを自動的に対応づけて結合する操作を何というか。",
+  choices:["自然結合","選択結合","直積結合","射影結合"],
+  answer:0,
+  explain:"共通の列名を自動的に突き合わせて結合するのが自然結合（natural join）。重複する結合列は結果で1つにまとめられます。" },
+
+{ level:3, kind:"演算結果予想", type:"choice",
+  q:"学生テーブルと教員テーブルを教員番号で結合し、学生名と教員名を取り出した。学生「鈴木 結衣」に対応する教員名はどれか。",
+  choices:["中村","山田","小林","該当なし"],
+  answer:0,
+  explain:"鈴木 結衣の教員番号はT02。教員テーブルでT02は中村です。結合は共通キー（教員番号）が一致する行どうしを結びつけます。" },
+];
+
+/* ===== 採点ユーティリティ（記述の表記ゆれ吸収） ===== */
+function normalize(s){
+  s = String(s);
+  // 全角ASCII → 半角
+  s = s.replace(/[！-～]/g, ch => String.fromCharCode(ch.charCodeAt(0)-0xFEE0));
+  s = s.replace(/　/g," ");                 // 全角スペース
+  s = s.replace(/[“”„"`´’‘]/g,"'");            // 引用符を ' に統一
+  s = s.toLowerCase().trim();
+  s = s.replace(/;+\s*$/,"");                    // 末尾セミコロン除去
+  s = s.replace(/\s+/g," ");                     // 連続空白を1つに
+  return s;
+}
+function gradeText(user, accepts){
+  const nu = normalize(user);
+  const nuns = nu.replace(/ /g,"");
+  return accepts.some(a=>{
+    const na = normalize(a);
+    return nu===na || nuns===na.replace(/ /g,"");
+  });
+}
+
+/* ===== 出題エンジン ===== */
+const state = { total:0, correct:0, streak:0, unlocked:1, lastIdx:-1, current:null, recorded:null };
+const LV_NAME = {1:"基本",2:"集計",3:"応用"};
+
+function pickQuestion(){
+  // 連続正解でレベル解放（3連続ごとに1段階、最大3）
+  state.unlocked = Math.min(3, 1 + Math.floor(state.streak/3));
+  const pool = BANK.filter((q,i)=> q.level<=state.unlocked && i!==state.lastIdx);
+  // 現在の解放レベルを優先的に出す（70%）
+  const top = pool.filter(q=>q.level===state.unlocked);
+  let chosenList = (top.length && Math.random()<0.7) ? top : pool;
+  const q = chosenList[Math.floor(Math.random()*chosenList.length)];
+  state.lastIdx = BANK.indexOf(q);
+  return q;
+}
+
+function updateStats(){
+  document.getElementById("stTotal").textContent = state.total;
+  document.getElementById("stCorrect").textContent = state.correct;
+  document.getElementById("stRate").textContent =
+    state.total? Math.round(state.correct/state.total*100)+"%" : "―";
+  document.getElementById("stStreak").textContent = state.streak;
+  const lv = state.current ? state.current.level : state.unlocked;
+  document.getElementById("stLevel").innerHTML =
+    `${LV_NAME[state.unlocked]}<small> / Lv.${state.unlocked}</small>`;
+}
+
+function esc(s){return String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
+
+function renderQuestion(){
+  const q = pickQuestion();
+  state.current = q;
+  state.recorded = null;
+  const area = document.getElementById("qarea");
+
+  let h = `<section class="card"><div class="qhead">`+
+    `<span class="qno">問 ${state.total+1}</span>`+
+    `<span class="qmeta"><span class="lv">Lv.${q.level} ${LV_NAME[q.level]}</span>${q.kind}</span>`+
+    `</div><div class="qbody">${q.q}</div>`;
+
+  if(q.sql){ h += `<pre class="sql">${esc(q.sql)}</pre>`; }
+
+  if(q.type==="choice"){
+    h += `<ul class="choices" id="choices">`;
+    const mk=["ア","イ","ウ","エ"];
+    q.choices.forEach((c,i)=>{
+      h += `<li><button class="choice" data-i="${i}"><span class="mk">${mk[i]}</span><span>${c}</span></button></li>`;
+    });
+    h += `</ul>`;
+  }else{
+    h += `<div class="qbody"><div class="typehint">SQL／キーワードを入力して採点してください。</div>`+
+      `<textarea class="answer" id="ans" placeholder="ここに回答を入力" autocomplete="off" spellcheck="false"></textarea></div>`+
+      `<div class="btnrow"><button class="btn" id="grade">採点する</button>`+
+      `<button class="btn ghost" id="reveal">答えを見る</button></div>`;
+  }
+
+  h += `<div class="result" id="result" style="display:none;"></div></section>`;
+  area.innerHTML = h;
+  updateStats();
+
+  if(q.type==="choice"){
+    document.querySelectorAll(".choice").forEach(b=>{
+      b.addEventListener("click",()=>handleChoice(+b.dataset.i));
+    });
+  }else{
+    const ta=document.getElementById("ans");
+    ta.focus();
+    document.getElementById("grade").addEventListener("click",()=>handleText(false));
+    document.getElementById("reveal").addEventListener("click",()=>handleText(true));
+    ta.addEventListener("keydown",e=>{
+      if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){handleText(false);}
+    });
+  }
+}
+
+function commitResult(ok){
+  // 直前の記録を打ち消してから反映（手動切替対応）
+  if(state.recorded===true){ state.correct--; }
+  if(state.recorded!==null){ /* 既にtotal計上済み */ }
+  else { state.total++; }
+  if(ok){ state.correct++; state.streak++; }
+  else { state.streak=0; }
+  state.recorded = ok;
+  updateStats();
+}
+
+function showResult(ok, q, opts={}){
+  const r=document.getElementById("result");
+  let h = `<div class="verdict ${ok?'ok':'ng'}">${ok?'〇 正解':'× 不正解'}</div>`;
+  if(opts.revealed){ h = `<div class="verdict">解答</div>`; }
+  if(q.type==="text" || q.model){
+    h += `<div class="model"><div class="lbl">模範解答</div><pre class="sql">${esc(q.model||q.choices[q.answer])}</pre></div>`;
+  }else{
+    const mk=["ア","イ","ウ","エ"];
+    h += `<div class="model"><div class="lbl">正解</div><div>${mk[q.answer]}．${q.choices[q.answer]}</div></div>`;
+  }
+  h += `<div class="explain"><strong>解説：</strong>${q.explain}</div>`;
+
+  // 記述問題は手動で正誤切替できるようにする
+  if(q.type==="text" && !opts.revealed){
+    h += `<div class="selfgrade">判定の手動切替：`+
+      `<button class="btn ghost small" id="mkOk">正解にする</button>`+
+      `<button class="btn ghost small" id="mkNg">不正解にする</button></div>`;
+  }
+  h += `<div class="btnrow"><button class="btn" id="next">次の問題へ ▶</button></div>`;
+  r.innerHTML=h; r.style.display="block";
+
+  document.getElementById("next").addEventListener("click",renderQuestion);
+  const ok2=document.getElementById("mkOk"), ng2=document.getElementById("mkNg");
+  if(ok2) ok2.addEventListener("click",()=>{ commitResult(true); flip(true); });
+  if(ng2) ng2.addEventListener("click",()=>{ commitResult(false); flip(false); });
+  function flip(v){
+    r.querySelector(".verdict").className="verdict "+(v?"ok":"ng");
+    r.querySelector(".verdict").textContent=v?"〇 正解":"× 不正解";
+  }
+}
+
+function handleChoice(i){
+  const q=state.current;
+  const ok = i===q.answer;
+  document.querySelectorAll(".choice").forEach(b=>{
+    b.disabled=true;
+    const bi=+b.dataset.i;
+    if(bi===q.answer) b.classList.add("is-correct");
+    else if(bi===i) b.classList.add("is-wrong");
+  });
+  commitResult(ok);
+  showResult(ok,q);
+}
+
+function handleText(reveal){
+  const q=state.current;
+  const val=document.getElementById("ans").value;
+  if(reveal){
+    document.getElementById("ans").disabled=true;
+    document.getElementById("grade").disabled=true;
+    document.getElementById("reveal").disabled=true;
+    // 「答えを見る」は採点対象外（記録しない＝出題数にも入れない）
+    showResult(false,q,{revealed:true});
+    return;
+  }
+  if(!val.trim()){ document.getElementById("ans").focus(); return; }
+  const ok=gradeText(val,q.accepts||[]);
+  document.getElementById("ans").disabled=true;
+  document.getElementById("grade").disabled=true;
+  document.getElementById("reveal").disabled=true;
+  commitResult(ok);
+  showResult(ok,q);
+}
+
+/* 起動 */
+renderQuestion();
+</script>
+</body>
+</html>
